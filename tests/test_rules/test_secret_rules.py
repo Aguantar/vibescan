@@ -265,7 +265,7 @@ class TestHardcodedPatterns:
     def test_detects_api_key_prefixes(self, tmp_path: Path, line: str, desc_fragment: str):
         ctx = make_ctx(tmp_path, text_files=[("app.py", line)])
         issues = HardcodedPatternsRule().run(ctx)
-        api_issues = [i for i in issues if i.severity == Severity.CRITICAL]
+        api_issues = [i for i in issues if i.severity >= Severity.HIGH and desc_fragment in i.message]
         assert len(api_issues) >= 1
         assert any(desc_fragment in i.message for i in api_issues)
 

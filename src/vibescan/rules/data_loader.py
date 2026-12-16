@@ -1,6 +1,6 @@
 """Loads API key patterns from rules/data/*.json.
 
-Data files can only add a regex and its description, never code.
+Data files can only add a regex, its description and severity, never code.
 Examples are lists of parts joined at test time, so the repository does not
 contain complete key-shaped strings that secret scanners would block.
 """
@@ -11,9 +11,11 @@ import json
 import re
 from pathlib import Path
 
+from vibescan.models.issue import Severity
+
 DATA_DIR = Path(__file__).parent / "data"
 
-_TEXT_FIELDS = {"id", "description", "pattern", "source"}
+_TEXT_FIELDS = {"id", "description", "pattern", "source", "severity", "severity_reason"}
 _EXAMPLE_FIELDS = {"match", "no_match"}
 
 
@@ -35,6 +37,8 @@ def load_rule(path: Path) -> dict:
             raise ValueError(f"{path.name}: '{field}' must be a non-empty list of string lists")
     if rule["id"] != path.stem:
         raise ValueError(f"{path.name}: id must equal the file name")
+    if rule["severity"] not in {s.value for s in Severity}:
+        raise ValueError(f"{path.name}: unknown severity '{rule['severity']}'")
     if not rule["source"].startswith("https://"):
         raise ValueError(f"{path.name}: source must be an https URL")
     try:
@@ -46,6 +50,6 @@ def load_rule(path: Path) -> dict:
     return rule
 
 
-def load_api_key_patterns() -> list[tuple[re.Pattern[str], str]]:
+def load_api_key_patterns() -> list[tuple[re.Pattern[str], Severity, str]]:
     rules = [load_rule(p) for p in sorted(DATA_DIR.glob("*.json"))]
-    return [(re.compile(r["pattern"]), r["description"]) for r in rules]
+    return [(re.compile(r["pattern"]), Severity(r["severity"]), r["description"]) for r in rules]
