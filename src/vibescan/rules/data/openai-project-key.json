@@ -1,0 +1,14 @@
+{
+  "id": "openai-project-key",
+  "description": "OpenAI project API key",
+  "pattern": "sk-(?:proj|svcacct|admin)-[\\w-]{58,74}T3BlbkFJ[\\w-]{58,74}",
+  "source": "https://github.com/gitleaks/gitleaks/blob/master/config/gitleaks.toml",
+  "match": [
+    ["sk-", "proj-", "a8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6", "T3Blbk", "FJ", "a8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6"],
+    ["sk-", "svcacct-", "a8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8", "T3Blbk", "FJ", "a8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8"]
+  ],
+  "no_match": [
+    ["sk-", "proj-", "your-api-key-here"],
+    ["sk-", "proj-", "a8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6Nf"]
+  ]
+}

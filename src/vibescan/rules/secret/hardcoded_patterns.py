@@ -7,6 +7,7 @@ import re
 from vibescan.collector.context import ProjectContext
 from vibescan.models.issue import Issue, Severity
 from vibescan.rules.base import BaseRule
+from vibescan.rules.data_loader import load_api_key_patterns
 from vibescan.rules.secret._filters import is_false_positive_value
 
 # API key prefixes that strongly indicate real secrets
@@ -20,6 +21,7 @@ API_KEY_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'ghp_[a-zA-Z0-9]{36}'), "GitHub personal access token"),
     (re.compile(r'glpat-[a-zA-Z0-9\-]{20,}'), "GitLab personal access token"),
     (re.compile(r'xox[bp]-[a-zA-Z0-9\-]{20,}'), "Slack token"),
+    *load_api_key_patterns(),
 ]
 
 # Variable assignment patterns: password = "...", API_KEY: "..."
