@@ -76,6 +76,14 @@ jobs:
         run: |
           set -o pipefail
           pytest -q | tee "$RUNNER_TEMP/pytest.txt"
+      - name: Find the issue for this secret type
+        id: issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          number=$(gh issue list --state all --limit 1000 --json number,title \
+            --jq ".[] | select(.title == \"새 시크릿 종류: $SECRET_TYPE\") | .number" | head -1)
+          echo "number=$number" >> "$GITHUB_OUTPUT"
       - name: Get a token for the rule bot
         id: bot
         if: steps.gate.outcome == 'success'
@@ -88,11 +96,15 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
           BOT: ${{ steps.bot.outputs.app-slug }}[bot]
+          ISSUE: ${{ steps.issue.outputs.number }}
         run: |
           branch="rule/${SECRET_TYPE//_/-}"
           printf -- '- 전체 테스트: %s\n- 실행 기록: %s\n' \
             "$(tail -1 "$RUNNER_TEMP/pytest.txt" | tr -d '=' | xargs)" \
             "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$RUNNER_TEMP/summary.md"
+          if [ -n "$ISSUE" ]; then
+            printf '\nCloses #%s\n' "$ISSUE" >> "$RUNNER_TEMP/summary.md"
+          fi
           git config user.name "$BOT"
           git config user.email "$BOT@users.noreply.github.com"
           git switch -c "$branch"
@@ -106,13 +118,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GATE: ${{ steps.gate.outcome }}
+          ISSUE: ${{ steps.issue.outputs.number }}
         run: |
           if [ "$GATE" = failure ]; then
             printf '\n초안이 테스트 또는 검증 게이트를 통과하지 못했습니다. 실행 기록: %s\n' \
               "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$RUNNER_TEMP/summary.md"
           fi
-          number=$(gh issue list --state all --limit 1000 --json number,title \
-            --jq ".[] | select(.title == \"새 시크릿 종류: $SECRET_TYPE\") | .number" | head -1)
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --body-file "$RUNNER_TEMP/summary.md"
+          if [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body-file "$RUNNER_TEMP/summary.md"
           fi
