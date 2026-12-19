@@ -1,0 +1,16 @@
+{
+  "id": "digitalocean-personal-access-token",
+  "description": "DigitalOcean personal access token",
+  "pattern": "dop_v1_[a-f0-9]{64}",
+  "source": "https://www.digitalocean.com/blog/updated-api-tokens-new-management-features",
+  "severity": "critical",
+  "severity_reason": "A personal access token works with the DigitalOcean API and can usually read and change droplets, databases, storage and billed resources in the account.",
+  "match": [
+    ["dop_", "v1_3", "f9a1", "c7e5", "b2d4", "086a", "1e9c", "3b7d", "5f20", "481a", "6c8e", "0b2d", "4f6a", "8c0e", "2b4d", "6f8a", "0c2e", "4b6"],
+    ["DIGI", "TALO", "CEAN", "_TOK", "EN=d", "op_v", "1_01", "2345", "6789", "abcd", "ef01", "2345", "6789", "abcd", "ef01", "2345", "6789", "abcd", "ef01", "2345", "6789", "abcd", "ef"]
+  ],
+  "no_match": [
+    ["doo_", "v1_3", "f9a1", "c7e5", "b2d4", "086a", "1e9c", "3b7d", "5f20", "481a", "6c8e", "0b2d", "4f6a", "8c0e", "2b4d", "6f8a", "0c2e", "4b6"],
+    ["dop_", "v1_3", "f9a1", "c7e5", "b2d4", "086a", "1e9c", "3b7d", "5f2"]
+  ]
+}
