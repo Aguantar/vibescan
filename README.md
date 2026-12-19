@@ -1,3 +1,6 @@
+Web Site : https://vibescan.calmee.store
+MCP Server : https://github.com/Aguantar/vibescan-mcp-server
+
 # VibeScan
 
 **Push 전에, 코드를 점검하세요.**
