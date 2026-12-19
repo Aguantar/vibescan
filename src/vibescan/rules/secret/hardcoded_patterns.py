@@ -7,20 +7,28 @@ import re
 from vibescan.collector.context import ProjectContext
 from vibescan.models.issue import Issue, Severity
 from vibescan.rules.base import BaseRule
+from vibescan.rules.data_loader import load_api_key_patterns
 from vibescan.rules.secret._filters import is_false_positive_value
 
-# API key prefixes that strongly indicate real secrets
-API_KEY_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r'sk-[a-zA-Z0-9]{20,}'), "OpenAI-style API key"),
-    (re.compile(r'sk-ant-[a-zA-Z0-9\-]{20,}'), "Anthropic API key"),
-    (re.compile(r'pk_live_[a-zA-Z0-9]{20,}'), "Stripe live publishable key"),
-    (re.compile(r'pk_test_[a-zA-Z0-9]{20,}'), "Stripe test publishable key"),
-    (re.compile(r'rk_live_[a-zA-Z0-9]{20,}'), "Stripe restricted key"),
-    (re.compile(r'AKIA[0-9A-Z]{16}'), "AWS Access Key ID"),
-    (re.compile(r'ghp_[a-zA-Z0-9]{36}'), "GitHub personal access token"),
-    (re.compile(r'glpat-[a-zA-Z0-9\-]{20,}'), "GitLab personal access token"),
-    (re.compile(r'xox[bp]-[a-zA-Z0-9\-]{20,}'), "Slack token"),
+# API key prefixes. Severity = what leaking this one key allows:
+#   CRITICAL  direct access to money, data or code
+#   HIGH      limited permissions, or useless without another secret
+#   MEDIUM    may be public by design, dangerous if misconfigured
+#   LOW       public or test key
+API_KEY_PATTERNS: list[tuple[re.Pattern[str], Severity, str]] = [
+    (re.compile(r'sk-[a-zA-Z0-9]{20,}'), Severity.CRITICAL, "OpenAI-style API key"),
+    (re.compile(r'sk-ant-[a-zA-Z0-9\-]{20,}'), Severity.CRITICAL, "Anthropic API key"),
+    (re.compile(r'pk_live_[a-zA-Z0-9]{20,}'), Severity.LOW, "Stripe live publishable key"),
+    (re.compile(r'pk_test_[a-zA-Z0-9]{20,}'), Severity.LOW, "Stripe test publishable key"),
+    (re.compile(r'rk_live_[a-zA-Z0-9]{20,}'), Severity.CRITICAL, "Stripe restricted key"),
+    (re.compile(r'AKIA[0-9A-Z]{16}'), Severity.HIGH, "AWS Access Key ID"),
+    (re.compile(r'ghp_[a-zA-Z0-9]{36}'), Severity.CRITICAL, "GitHub personal access token"),
+    (re.compile(r'glpat-[a-zA-Z0-9\-]{20,}'), Severity.CRITICAL, "GitLab personal access token"),
+    (re.compile(r'xox[bp]-[a-zA-Z0-9\-]{20,}'), Severity.CRITICAL, "Slack token"),
+    *load_api_key_patterns(),
 ]
+# Only the first match per line is reported, so the most severe must come first
+API_KEY_PATTERNS.sort(key=lambda p: -p[1].rank)
 
 # Variable assignment patterns: password = "...", API_KEY: "..."
 VARIABLE_PATTERN = re.compile(
@@ -43,6 +51,14 @@ WEBHOOK_PATTERN = re.compile(
 )
 
 
+def _is_low_risk_key(value: str) -> bool:
+    """True if the value is a known key type rated below HIGH."""
+    for pattern, severity, _ in API_KEY_PATTERNS:
+        if pattern.search(value):
+            return severity < Severity.HIGH
+    return False
+
+
 class HardcodedPatternsRule(BaseRule):
     def run(self, ctx: ProjectContext) -> list[Issue]:
         issues: list[Issue] = []
@@ -50,11 +66,11 @@ class HardcodedPatternsRule(BaseRule):
         for tf in ctx.text_files:
             for line_no, line in enumerate(tf.content.splitlines(), start=1):
                 # API key prefixes
-                for pattern, desc in API_KEY_PATTERNS:
+                for pattern, severity, desc in API_KEY_PATTERNS:
                     if pattern.search(line):
                         issues.append(Issue(
                             rule_id="SECRET-HARDCODED",
-                            severity=Severity.CRITICAL,
+                            severity=severity,
                             file=tf.path,
                             line=line_no,
                             message=f"Possible {desc} detected",
@@ -70,7 +86,8 @@ class HardcodedPatternsRule(BaseRule):
                 var_match = VARIABLE_PATTERN.search(line)
                 if var_match:
                     value = var_match.group(1)
-                    if not is_false_positive_value(value):
+                    # The variable name must not outrank what we know about the key
+                    if not is_false_positive_value(value) and not _is_low_risk_key(value):
                         issues.append(Issue(
                             rule_id="SECRET-HARDCODED",
                             severity=Severity.HIGH,

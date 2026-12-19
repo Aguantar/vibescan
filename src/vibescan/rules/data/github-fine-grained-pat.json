@@ -1,0 +1,15 @@
+{
+  "id": "github-fine-grained-pat",
+  "description": "GitHub fine-grained personal access token",
+  "pattern": "github_pat_\\w{82}",
+  "source": "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-authentication-to-github",
+  "severity": "critical",
+  "severity_reason": "Grants direct access to the owner's repositories.",
+  "match": [
+    ["github_pat_", "11AQ7RZ3X0a8Kd92LmXq7Z", "_", "tR4vWc1Yb6Nf3Hs5Jp0GuEoTa8Kd92LmXq7ZtR4vWc1Yb6Nf3Hs5Jp0GuEo"]
+  ],
+  "no_match": [
+    ["github_pat_", "your_token_here"],
+    ["github_pat_", "11AQ7RZ3X0a8Kd92LmXq7Z"]
+  ]
+}
