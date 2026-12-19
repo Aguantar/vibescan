@@ -88,12 +88,13 @@ def run_gate(rule: dict) -> dict:
     return {"seconds": seconds, "match": len(rule["match"]), "no_match": len(rule["no_match"])}
 
 
-def render_summary(item: dict, rule: dict, gate: dict, evidence: str, old: str, new: str, meta: dict) -> str:
+def render_summary(item: dict, rule: dict, gate: dict, evidence: str, reason: str,
+                   old: str, new: str, meta: dict) -> str:
     host = rule["source"].split("/")[2]
     return f"""## 요약
 
 {item['provider']} 의 `{item['secret_type']}` 탐지 룰을 추가합니다 ({old} → {new}).
-GitHub 시크릿 스캐닝 목록에 새로 올라온 종류이고, Claude 가 초안을 만들었습니다.
+GitHub 시크릿 스캐닝 목록에 있는 종류이고, Claude 가 초안을 만들었습니다.
 
 | 항목 | 값 |
 |---|---|
@@ -115,6 +116,8 @@ GitHub 시크릿 스캐닝 목록에 새로 올라온 종류이고, Claude 가 �
 
 > {evidence}
 
+Claude 의 설명: {reason}
+
 ## 자동 검증 결과
 
 | 검사 | 결과 |
@@ -125,7 +128,8 @@ GitHub 시크릿 스캐닝 목록에 새로 올라온 종류이고, Claude 가 �
 
 ## 확인할 것
 
-- [ ] 출처가 해당 업체의 공식 문서이고, 키 형식이 실제로 그렇게 적혀 있는가
+- [ ] 출처가 해당 업체의 공식 문서인가
+- [ ] 접두어와 길이가 각각 출처나 Claude 의 설명에 나온 곳에서 확인되는가
 - [ ] 심각도가 기준(이 키 하나만 유출되면 무슨 일이 생기는가)에 맞는가
 
 머지하면 {new} 이 PyPI 에 배포됩니다.
@@ -215,7 +219,7 @@ def main() -> None:
 
     add_known(secret_type)
     old, new = bump_version()
-    summary.write_text(render_summary(item, rule, gate, evidence, old, new, meta), encoding="utf-8")
+    summary.write_text(render_summary(item, rule, gate, evidence, reason, old, new, meta), encoding="utf-8")
     print("rule")
 
 

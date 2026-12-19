@@ -68,6 +68,7 @@ def test_good_draft_writes_rule_and_updates_version_and_known_list(repo, capsys,
     assert "> API keys start with acme_live_ followed by 32 letters and digits." in summary
     assert "잡아야 할 예제 2개, 잡으면 안 되는 예제 2개" in summary
     assert "입력 78,699 토큰, 출력 1,889 토큰" in summary
+    assert "Claude 의 설명: The Acme docs say keys start with acme_live_ followed by 32 characters." in summary
 
 
 def test_examples_are_stored_in_pieces(repo, capsys, monkeypatch):
