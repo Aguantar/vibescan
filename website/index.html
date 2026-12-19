@@ -201,12 +201,12 @@ section{padding:124px 24px}
 .light .filter-btn.active{background:var(--accent);color:#fff;border-color:var(--accent);box-shadow:0 0 20px rgba(16,185,129,.12)}
 .rules-table{background:linear-gradient(180deg,rgba(0,0,0,.35) 0%,rgba(0,0,0,.25) 100%);border:1px solid var(--card-bd);border-radius:20px;overflow:hidden}
 .light .rules-table{background:var(--card);box-shadow:0 2px 20px rgba(0,0,0,.04)}
-.rules-header{display:grid;grid-template-columns:90px 1fr 110px;padding:16px 32px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--tx3);font-weight:600;letter-spacing:1px;font-family:'IBM Plex Mono',monospace}
-.rule-row{display:grid;grid-template-columns:90px 1fr 110px;padding:18px 32px;border-bottom:1px solid var(--bd);align-items:center;transition:all .2s}
+.rules-header{display:grid;grid-template-columns:200px 1fr 110px;padding:16px 32px;border-bottom:1px solid var(--bd);font-size:12px;color:var(--tx3);font-weight:600;letter-spacing:1px;font-family:'IBM Plex Mono',monospace}
+.rule-row{display:grid;grid-template-columns:200px 1fr 110px;padding:18px 32px;border-bottom:1px solid var(--bd);align-items:center;transition:all .2s}
 .rule-row:last-child{border-bottom:none}
 .rule-row:hover{background:rgba(16,185,129,.025)}
 .light .rule-row:hover{background:rgba(16,185,129,.02)}
-.rule-id{font-family:'IBM Plex Mono',monospace;color:var(--tx3);font-size:13px;font-weight:500}
+.rule-id{font-family:'IBM Plex Mono',monospace;color:var(--tx3);font-size:13px;font-weight:500;overflow-wrap:anywhere}
 .rule-name{font-weight:700;color:var(--tx);margin-right:10px;font-size:14px}
 .rule-desc{color:var(--tx2);font-size:13px}
 .sev-badge{display:inline-block;padding:5px 14px;border-radius:999px;font-size:11px;font-weight:700;font-family:'IBM Plex Mono',monospace}
@@ -295,7 +295,8 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
   .card-grid{grid-template-columns:1fr !important;padding:32px 24px}
   .card-2col{grid-template-columns:1fr}
   .footer-grid{grid-template-columns:1fr 1fr;gap:32px}
-  .rules-header,.rule-row{grid-template-columns:60px 1fr 80px;padding:14px 16px}
+  .rules-header,.rule-row{grid-template-columns:96px 1fr 80px;padding:14px 16px}
+  .rule-id{font-size:10px}
   .rule-name{display:block;margin-bottom:2px}
   section{padding:80px 16px}
   .hero{padding:110px 16px 50px}
@@ -316,6 +317,7 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
       <a href="#features" class="nav-link">Features</a>
       <a href="#get-started" class="nav-link">Get Started</a>
       <a href="#rules" class="nav-link">Rules</a>
+      <a href="#updates" class="nav-link">Updates</a>
       <a href="#faq" class="nav-link">FAQ</a>
       <div class="theme-toggle" onclick="toggleTheme()" title="Toggle Theme">
         <span class="theme-icon-dark"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></span>
@@ -365,10 +367,10 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
         <div class="t-cmd">$ python -m vibescan .</div>
         <div class="t-dim" style="margin-top:10px;margin-bottom:14px">147개 파일 스캔 중...</div>
         <div>
-          <div class="t-crit">CRITICAL  config.py:23        하드코딩된 AWS 키 (AKIA...)</div>
-          <div class="t-crit">CRITICAL  docker-compose:8    POSTGRES_PASSWORD 평문 노출</div>
-          <div class="t-high">HIGH      src/api.js:45       API 키: sk-proj-...</div>
-          <div class="t-high">HIGH      .env                .gitignore에 미등록</div>
+          <div class="t-crit">CRITICAL  .env                .gitignore에 미등록</div>
+          <div class="t-crit">CRITICAL  src/api.js:45       OpenAI API 키 (sk-proj-...)</div>
+          <div class="t-high">HIGH      config.py:23        AWS Access Key ID (AKIA...)</div>
+          <div class="t-high">HIGH      docker-compose:8    POSTGRES_PASSWORD 평문 노출</div>
           <div class="t-med">MEDIUM    settings.py:1       DEBUG = True 활성화</div>
           <div class="t-low">LOW       root                README.md 파일 없음</div>
         </div>
@@ -395,7 +397,7 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
         <div style="padding:40px">
           <div style="margin-bottom:16px"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--accent2)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="14.5" y1="4" x2="9.5" y2="20" opacity=".5"/></svg></div>
           <h3 style="font-size:20px;font-weight:700;color:var(--tx);margin-bottom:12px">코드를 직접 확인하세요</h3>
-          <p style="color:var(--tx2);font-size:14px;line-height:1.8">어떤 파일을 읽는지, 어떤 패턴을 검사하는지, 네트워크 통신이 정말 없는지 — 소스코드에서 직접 확인할 수 있습니다.<br>import 목록에 requests, urllib, http 같은 네트워크 모듈이 없습니다.</p>
+          <p style="color:var(--tx2);font-size:14px;line-height:1.8">어떤 파일을 읽는지, 어떤 패턴을 검사하는지, 네트워크 통신이 정말 없는지 — 소스코드에서 직접 확인할 수 있습니다.<br>배포되는 패키지(src/vibescan)의 import 목록에 requests, urllib, http 같은 네트워크 모듈이 없습니다.</p>
         </div>
       </div>
       <div class="m-card reveal">
@@ -563,14 +565,67 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
     <div class="reveal" style="text-align:center;margin-bottom:48px">
       <span class="section-pill">Rules</span>
       <h2 class="section-title">탐지 규칙 목록</h2>
-      <p class="section-desc">VibeScan이 검사하는 <span id="ruleCount" style="color:var(--tx);font-weight:700">18</span>개의 규칙</p>
+      <p class="section-desc">VibeScan이 검사하는 <span id="ruleCount" style="color:var(--tx);font-weight:700">17</span>개의 규칙. 심각도는 각 규칙이 낼 수 있는 최고 등급입니다.</p>
     </div>
     <div class="filter-bar reveal" id="filterBar"></div>
     <div class="rules-table reveal">
       <div class="rules-header">
-        <span>ID</span><span>DESCRIPTION</span><span style="text-align:right">SEVERITY</span>
+        <span>ID</span><span>DESCRIPTION</span><span style="text-align:right">MAX SEVERITY</span>
       </div>
       <div id="rulesBody"></div>
+    </div>
+  </div>
+</section>
+
+<section id="updates">
+  <div class="section-inner">
+    <div class="reveal" style="text-align:center">
+      <span class="section-pill">Updates</span>
+      <h2 class="section-title">새 API 키는<br>자동으로 따라갑니다</h2>
+      <p class="section-desc">새로운 종류의 API 키가 등장하면 AI가 룰 초안을 만들고,<br>자동 검증과 사람의 승인을 거쳐 배포됩니다.</p>
+    </div>
+    <div class="steps-grid">
+      <div class="step-card reveal">
+        <div class="step-num">1</div>
+        <h3>감지</h3>
+        <p>GitHub 시크릿 스캐닝 목록을 매일 확인하고,<br>새 종류가 생기면 이슈를 엽니다.</p>
+        <span class="step-arrow">→</span>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">2</div>
+        <h3>초안</h3>
+        <p>Claude가 해당 업체의 공식 문서에서 키 형식을 찾습니다.<br>근거가 없으면 룰을 만들지 않습니다.</p>
+        <span class="step-arrow">→</span>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">3</div>
+        <h3>검증</h3>
+        <p>정규식 성능(한도 1초)과 오탐(일반 코드에서 0건),<br>전체 테스트를 통과해야 합니다.</p>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">4</div>
+        <h3>PR</h3>
+        <p>봇이 출처, 근거, 검증 결과를 담아<br>PR을 엽니다.</p>
+        <span class="step-arrow">→</span>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">5</div>
+        <h3>승인</h3>
+        <p>사람이 출처와 심각도를 확인하고 머지합니다.<br>AI에게는 머지 권한이 없습니다.</p>
+        <span class="step-arrow">→</span>
+      </div>
+      <div class="step-card reveal">
+        <div class="step-num">6</div>
+        <h3>배포</h3>
+        <p>머지되면 PyPI에 자동으로 배포됩니다.</p>
+        <div class="step-cmd"><span>pip install -U vibescan-cli</span><button class="step-copy" onclick="copyCmd('pip install -U vibescan-cli',this)" title="Copy"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button></div>
+      </div>
+    </div>
+    <div class="reveal" style="margin-top:32px;text-align:center">
+      <div style="display:inline-block;background:var(--card);border:1px solid var(--card-bd);border-radius:14px;padding:20px 32px;font-size:13px;color:var(--tx2);line-height:1.8">
+        AI는 JSON 룰 파일만 작성합니다. 스캔은 그대로 로컬에서 실행되며, AI와 네트워크는 룰을 만드는 과정에서만 사용합니다.<br>
+        이 과정으로 Baseten, DigitalOcean, npm 키 룰이 추가되었습니다. <a href="https://github.com/Aguantar/vibescan#룰-자동-갱신" target="_blank" style="color:var(--accent3);text-decoration:underline;text-underline-offset:3px">자세한 구조 보기</a>
+      </div>
     </div>
   </div>
 </section>
@@ -630,30 +685,31 @@ footer{border-top:1px solid var(--bd);padding:80px 24px 40px;background:var(--bg
 
 <script>
 const RULES = [
-  { id: "SEC001", name: "Hardcoded Secret", sev: "CRITICAL", desc: "API 키, 비밀번호, 토큰이 코드에 직접 입력됨" },
-  { id: "SEC002", name: "Env File Exposed", sev: "CRITICAL", desc: ".env 파일이 .gitignore에 등록되지 않음" },
-  { id: "SEC003", name: "Service Account Key", sev: "CRITICAL", desc: "클라우드 서비스 인증 파일이 프로젝트에 포함됨" },
-  { id: "SEC004", name: "Private Key File", sev: "CRITICAL", desc: "SSH 키 또는 인증서 개인키가 포함됨" },
-  { id: "SEC005", name: "SQL Injection", sev: "CRITICAL", desc: "사용자 입력이 SQL 쿼리에 직접 삽입됨" },
-  { id: "SEC006", name: "Connection String", sev: "CRITICAL", desc: "DB 연결 문자열에 비밀번호 포함" },
-  { id: "PAT001", name: "Dangerous Function", sev: "HIGH", desc: "eval(), exec() 등 임의 코드 실행 함수" },
-  { id: "PAT002", name: "XSS Vulnerability", sev: "HIGH", desc: "innerHTML, dangerouslySetInnerHTML 사용" },
-  { id: "PAT003", name: "Shell Injection", sev: "HIGH", desc: "subprocess(shell=True), os.system() 사용" },
-  { id: "PAT004", name: "Frontend Secret", sev: "HIGH", desc: "NEXT_PUBLIC_, VITE_ 환경변수에 시크릿" },
-  { id: "PAT005", name: "JWT No Verify", sev: "HIGH", desc: "jwt.decode만 사용, verify 누락" },
-  { id: "GIT001", name: "No Gitignore", sev: "HIGH", desc: ".gitignore 파일이 존재하지 않음" },
-  { id: "GIT002", name: "Dangerous Tracked", sev: "HIGH", desc: "*.pem, *.key 등 위험 파일이 gitignore 미등록" },
-  { id: "CFG001", name: "Debug Mode", sev: "MEDIUM", desc: "DEBUG = True 활성화 상태" },
-  { id: "CFG002", name: "CORS Allow All", sev: "MEDIUM", desc: "CORS origin이 *로 설정됨" },
-  { id: "CFG003", name: "SSL Verify Off", sev: "MEDIUM", desc: "verify=False로 SSL 검증 비활성화" },
-  { id: "STR001", name: "No Lockfile", sev: "MEDIUM", desc: "의존성 lockfile 누락 (package-lock.json 등)" },
-  { id: "STR002", name: "No README", sev: "LOW", desc: "README.md 파일이 없음" },
+  { id: "SECRET-ENV", name: "환경변수 파일", sev: "CRITICAL", desc: ".env 파일 노출 (.gitignore 등록 여부로 심각도 결정)" },
+  { id: "SECRET-CLOUD", name: "클라우드 인증 파일", sev: "CRITICAL", desc: "serviceAccountKey.json, .aws/credentials, terraform.tfstate" },
+  { id: "SECRET-CICD", name: "CI/CD 파이프라인", sev: "CRITICAL", desc: "GitHub Actions, GitLab CI 파일에 직접 적힌 시크릿" },
+  { id: "SECRET-KEY", name: "SSH 키/인증서", sev: "CRITICAL", desc: ".pem, .key, .jks, id_rsa 등 개인키와 인증서 파일" },
+  { id: "SECRET-HARDCODED", name: "코드 내 하드코딩", sev: "CRITICAL", desc: "API 키, 비밀번호 변수, DB 연결 문자열, 웹훅 주소" },
+  { id: "SECRET-SYSTEM", name: "DB/시스템 설정", sev: "CRITICAL", desc: ".pgpass, .my.cnf, kubeconfig" },
+  { id: "DANGER-CODE", name: "위험 코드 패턴", sev: "CRITICAL", desc: "eval(), 쉘 인젝션, SQL 인젝션, XSS, SSL 검증 비활성화 등" },
+  { id: "GIT-*", name: "Git Hygiene", sev: "CRITICAL", desc: ".gitignore 누락, 위험 파일(.pem, .key, .db) 미등록" },
+  { id: "STRUCTURE-*", name: "프로젝트 구조", sev: "CRITICAL", desc: ".ssh, .aws 같은 위험 디렉토리, lockfile, README, LICENSE" },
+  { id: "SECRET-CONFIG", name: "설정 파일 하드코딩", sev: "HIGH", desc: "config.py, application.yml의 비밀번호와 토큰" },
+  { id: "SECRET-INFRA", name: "Docker/인프라", sev: "HIGH", desc: "docker-compose, k8s yaml의 평문 시크릿" },
+  { id: "SECRET-IDE", name: "IDE/도구 설정", sev: "HIGH", desc: ".npmrc, .pypirc, .netrc, .vscode의 인증 토큰" },
+  { id: "SECRET-FRONTEND-ENV", name: "프론트엔드 환경변수", sev: "HIGH", desc: "NEXT_PUBLIC_, VITE_ 환경변수에 담긴 시크릿" },
+  { id: "SECRET-DATA", name: "데이터 파일", sev: "HIGH", desc: ".sql, .db, .csv, .log, 출력이 남은 .ipynb" },
+  { id: "SECRET-DOC", name: "문서 내 시크릿", sev: "HIGH", desc: "README, docs에 붙여넣은 실제 토큰" },
+  { id: "SECRET-MOBILE", name: "모바일 앱 파일", sev: "HIGH", desc: "Info.plist, AndroidManifest.xml의 API 키" },
+  { id: "SECRET-REMNANT", name: "에디터 잔여물", sev: "HIGH", desc: ".bash_history, .s3cfg, .htaccess, Vim swap 파일" },
 ];
 
 const FAQS = [
   { q: "VibeScan은 무엇인가요?", a: "VibeScan은 바이브코딩 시대에 맞춘 로컬 코드 보안 점검 도구입니다.<br>AI가 생성한 코드에서 민감정보 노출, 보안 취약점, 설정 실수를 탐지하고 초보자도 이해할 수 있는 설명형 리포트를 제공합니다." },
   { q: "누구를 위한 도구인가요?", a: "ChatGPT, Claude, Cursor 등으로 코드를 생성하는 바이브코더, GitHub에 포트폴리오를 공개하는 주니어 개발자, 프로그래밍을 배우고 있는 학습자를 위해 설계되었습니다." },
   { q: "코드가 외부로 전송되나요?", a: "절대 아닙니다.<br>VibeScan은 100% 로컬에서 동작합니다.<br>네트워크 통신 자체가 없으며 오프라인에서도 동일하게 작동합니다." },
+  { q: "룰을 AI가 만든다면 스캔에도 AI가 쓰이나요?", a: "아닙니다.<br>AI는 새 API 키의 탐지 룰 초안을 만드는 데만 쓰이고, 그 작업은 GitHub Actions에서 실행됩니다.<br>초안은 자동 검증과 사람의 승인을 거친 뒤에야 배포됩니다.<br>설치된 VibeScan은 정규식과 파일명만으로 로컬에서 스캔합니다." },
+  { q: "새 룰은 어떻게 받나요?", a: "pip install -U vibescan-cli 로 업그레이드하면 됩니다.<br>MCP 서버(vibescan-mcp-server)를 쓰는 경우에도 같은 명령으로 새 룰이 반영됩니다." },
   { q: "어떤 리포트 형식을 지원하나요?", a: "콘솔 컬러 출력(기본), JSON 리포트(CI/CD 연동용), HTML 시각 리포트 세 가지 형식을 지원합니다.<br>--format html 또는 --format json으로 변경할 수 있으며, CRITICAL/HIGH 발견 시 exit code 1을 반환합니다." },
   { q: "한국어를 지원하나요?", a: "네. 시스템 로케일을 자동 감지하여 한국어 환경에서는 한국어 리포트가 출력됩니다.<br>--lang ko 또는 --lang en으로 직접 지정할 수도 있습니다.<br>모든 이슈 설명, 원인, 해결책이 한국어로 제공됩니다." },
   { q: "어떤 프로그래밍 언어를 분석하나요?", a: "Python과 JavaScript/TypeScript의 코드 패턴을 분석합니다.<br>Secret 탐지와 Git Hygiene은 언어 무관하게 모든 프로젝트에서 동작합니다." },
