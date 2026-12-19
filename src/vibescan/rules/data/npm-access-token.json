@@ -1,0 +1,16 @@
+{
+  "id": "npm-access-token",
+  "description": "npm access token",
+  "pattern": "npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])",
+  "source": "https://api-docs.npmjs.com/",
+  "severity": "critical",
+  "severity_reason": "A leaked npm token can allow publishing malicious versions of the owner's packages, a direct supply-chain compromise of code.",
+  "match": [
+    ["npm_", "Q7wE", "rTy8", "uIoP", "3aSd", "FgH2", "jKlZ", "x9Cv", "BnM4", "q1W0"],
+    ["npm_", "a1B2", "c3D4", "e5F6", "g7H8", "i9J0", "k1L2", "m3N4", "o5P6", "q7R8"]
+  ],
+  "no_match": [
+    ["npm_", "shor", "tTok", "en12", "3"],
+    ["npm-", "Q7wE", "rTy8", "uIoP", "3aSd", "FgH2", "jKlZ", "x9Cv", "BnM4", "q1W0"]
+  ]
+}
