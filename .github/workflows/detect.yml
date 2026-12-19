@@ -1,6 +1,7 @@
 name: detect
 
-# GitHub 시크릿 스캐닝 목록에 새 종류가 생기면 이슈를 연다. AI 는 쓰지 않는다.
+# GitHub 시크릿 스캐닝 목록에 새 종류가 생기면 이슈를 열고 룰 초안 워크플로우를 실행한다.
+# 이 워크플로우 자체는 AI 를 쓰지 않는다.
 on:
   schedule:
     - cron: "17 3 * * *"
@@ -9,6 +10,7 @@ on:
 permissions:
   contents: read
   issues: write
+  actions: write
 
 jobs:
   detect:
@@ -33,4 +35,5 @@ jobs:
             fi
             body=$(jq -r '"GitHub 시크릿 스캐닝 목록에 새 종류가 추가됐습니다.\n\n- 종류: `\(.secret_type)`\n- 업체: \(.provider)\n- 이름: \(.name)\n\n출처: https://github.com/github/docs/blob/main/src/secret-scanning/data/pattern-docs/fpt/public-docs.yml"' <<<"$line")
             gh issue create --title "$title" --body "$body"
+            gh workflow run generate.yml -f secret_type="$type"
           done < new.jsonl
