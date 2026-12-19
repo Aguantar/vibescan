@@ -1,0 +1,36 @@
+name: detect
+
+# GitHub 시크릿 스캐닝 목록에 새 종류가 생기면 이슈를 연다. AI 는 쓰지 않는다.
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Find new secret types
+        run: python tools/detect_secret_types.py | tee new.jsonl
+      - name: Open an issue for each new type
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue list --state all --limit 1000 --json title --jq '.[].title' > titles.txt
+          while read -r line; do
+            type=$(jq -r .secret_type <<<"$line")
+            title="새 시크릿 종류: $type"
+            if grep -qxF "$title" titles.txt; then
+              continue
+            fi
+            body=$(jq -r '"GitHub 시크릿 스캐닝 목록에 새 종류가 추가됐습니다.\n\n- 종류: `\(.secret_type)`\n- 업체: \(.provider)\n- 이름: \(.name)\n\n출처: https://github.com/github/docs/blob/main/src/secret-scanning/data/pattern-docs/fpt/public-docs.yml"' <<<"$line")
+            gh issue create --title "$title" --body "$body"
+          done < new.jsonl
