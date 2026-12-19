@@ -53,7 +53,7 @@ Finish with exactly one JSON object in a ```json code block and nothing after it
 
 {
   "verdict": "rule" or "no_evidence",
-  "reason": "one or two sentences on what you found and where",
+  "reason": "one or two plain sentences naming every source you relied on and what each one confirms (prefix, length, character set); describe the format in words, not as a regular expression",
   "description": "short name of the key, e.g. Acme live API key",
   "pattern": "the regular expression",
   "source": "https URL of the page that documents the format",
