@@ -1,0 +1,16 @@
+{
+  "id": "baseten-api-key",
+  "description": "Baseten API key",
+  "pattern": "b10_[A-Za-z0-9]{8}\\.[A-Za-z0-9]{32}",
+  "source": "https://docs.baseten.co/organization/api-keys",
+  "severity": "critical",
+  "severity_reason": "Depending on type, a leaked key can call, deploy, and manage models or manage other API keys in the workspace, which uses paid GPU compute and exposes model data.",
+  "match": [
+    ["b10_", "Qx7p", "L2mZ", ".k9R", "t4Vw", "Yb3N", "c8Hs", "Jd1F", "gAe6", "UoPq", "0XzM", "i"],
+    ["BASE", "TEN_", "API_", "KEY=", "b10_", "a1B2", "c3D4", ".ZyX", "wVuT", "sRqP", "oNmL", "kJiH", "gFeD", "cBa9", "8765", "432"]
+  ],
+  "no_match": [
+    ["b10_", "Qx7p", "L2mZ", "_k9R", "t4Vw", "Yb3N", "c8Hs", "Jd1F", "gAe6", "UoPq", "0XzM", "i"],
+    ["sky_", "sQ4h", "TwEy", "9kPd", ".k9R", "t4Vw", "Yb3N", "c8Hs", "Jd1F", "gAe6", "UoPq", "0XzM", "i"]
+  ]
+}
