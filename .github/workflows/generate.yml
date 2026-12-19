@@ -1,0 +1,113 @@
+name: generate
+
+# 시크릿 종류 하나에 대해 Claude 가 룰 초안을 만들고, 검증을 통과하면 봇이 PR 을 연다.
+on:
+  workflow_dispatch:
+    inputs:
+      secret_type:
+        description: "GitHub 시크릿 스캐닝 목록의 secretType (예: baseten_api_key)"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  # Claude API 를 부를 수 있지만 저장소에는 쓸 수 없다.
+  draft:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    env:
+      ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+      ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+      ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+      ANTHROPIC_WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID }}
+      ANTHROPIC_IDENTITY_TOKEN_FILE: /tmp/gha-jwt
+      SECRET_TYPE: ${{ inputs.secret_type }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch GitHub OIDC token
+        run: |
+          curl -sS -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            | jq -er .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+      - run: pip install "anthropic>=2,<3"
+      - name: Draft a rule with Claude
+        run: python tools/draft_rule.py "$SECRET_TYPE" draft.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: draft
+          path: draft.json
+
+  # 저장소에 쓸 수 있지만 Claude 를 부르지 않는다. 초안은 데이터로만 읽는다.
+  propose:
+    needs: draft
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SECRET_TYPE: ${{ inputs.secret_type }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: draft
+      - run: pip install -e ".[dev]"
+      - name: Validate the draft and write the rule
+        id: apply
+        run: |
+          mv draft.json "$RUNNER_TEMP/draft.json"
+          echo "result=$(python tools/apply_draft.py "$RUNNER_TEMP/draft.json" "$RUNNER_TEMP/summary.md")" >> "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/summary.md"
+      - name: Run the tests and the rule gate
+        id: gate
+        if: steps.apply.outputs.result == 'rule'
+        continue-on-error: true
+        run: pytest -q
+      - name: Get a token for the rule bot
+        id: bot
+        if: steps.gate.outcome == 'success'
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RULE_BOT_APP_ID }}
+          private-key: ${{ secrets.RULE_BOT_PRIVATE_KEY }}
+      - name: Open a pull request
+        if: steps.gate.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          BOT: ${{ steps.bot.outputs.app-slug }}[bot]
+        run: |
+          branch="rule/${SECRET_TYPE//_/-}"
+          git config user.name "$BOT"
+          git config user.email "$BOT@users.noreply.github.com"
+          git switch -c "$branch"
+          git add src/vibescan/rules/data src/vibescan/__init__.py tools/known_secret_types.txt
+          git commit -m "feat: $SECRET_TYPE 탐지 룰 추가"
+          git push "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "룰 추가: $SECRET_TYPE" --body-file "$RUNNER_TEMP/summary.md"
+      - name: Report on the issue when no pull request was opened
+        if: steps.gate.outcome != 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GATE: ${{ steps.gate.outcome }}
+        run: |
+          if [ "$GATE" = failure ]; then
+            printf '\n초안이 테스트 또는 검증 게이트를 통과하지 못했습니다. 실행 기록: %s\n' \
+              "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$RUNNER_TEMP/summary.md"
+          fi
+          number=$(gh issue list --state all --limit 1000 --json number,title \
+            --jq ".[] | select(.title == \"새 시크릿 종류: $SECRET_TYPE\") | .number" | head -1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/summary.md"
+          fi
