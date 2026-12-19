@@ -57,6 +57,7 @@ Finish with exactly one JSON object in a ```json code block and nothing after it
   "description": "short name of the key, e.g. Acme live API key",
   "pattern": "the regular expression",
   "source": "https URL of the page that documents the format",
+  "evidence": "one sentence copied from that page that states the prefix or format",
   "severity": "critical, high, medium or low",
   "severity_reason": "one sentence",
   "match": ["two made-up keys the pattern must match"],
@@ -89,7 +90,8 @@ def last_json_block(text: str) -> dict:
     return json.loads(blocks[-1])
 
 
-def ask_claude(client: anthropic.Anthropic, item: dict) -> dict:
+def ask_claude(client: anthropic.Anthropic, item: dict) -> tuple[dict, dict]:
+    """Return (draft, meta). meta is the model and token usage of the final response."""
     messages = [{
         "role": "user",
         "content": (
@@ -118,15 +120,16 @@ def ask_claude(client: anthropic.Anthropic, item: dict) -> dict:
         response = client.beta.messages.create(messages=messages, **request)
 
     usage = response.usage
-    print(f"model={response.model} stop={response.stop_reason} "
-          f"input={usage.input_tokens} output={usage.output_tokens}", file=sys.stderr)
+    meta = {"model": response.model, "input_tokens": usage.input_tokens,
+            "output_tokens": usage.output_tokens}
+    print(f"stop={response.stop_reason} {meta}", file=sys.stderr)
     if response.stop_reason != "end_turn":
-        return {"verdict": "no_evidence", "reason": f"Claude stopped with {response.stop_reason}."}
+        return {"verdict": "no_evidence", "reason": f"Claude stopped with {response.stop_reason}."}, meta
     text = "".join(block.text for block in response.content if block.type == "text")
     try:
-        return last_json_block(text)
+        return last_json_block(text), meta
     except ValueError as e:
-        return {"verdict": "no_evidence", "reason": f"Answer was not usable: {e}."}
+        return {"verdict": "no_evidence", "reason": f"Answer was not usable: {e}."}, meta
 
 
 def main() -> None:
@@ -134,8 +137,8 @@ def main() -> None:
     if not re.fullmatch(r"[a-z][a-z0-9_]{2,80}", secret_type):
         sys.exit("Invalid secret type.")
     item = find_type(secret_type)
-    draft = ask_claude(anthropic.Anthropic(), item)
-    out_path.write_text(json.dumps({"item": item, "draft": draft}), encoding="utf-8")
+    draft, meta = ask_claude(anthropic.Anthropic(), item)
+    out_path.write_text(json.dumps({"item": item, "draft": draft, "meta": meta}), encoding="utf-8")
 
 
 if __name__ == "__main__":

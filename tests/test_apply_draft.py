@@ -20,6 +20,7 @@ DRAFT = {
     "description": "Acme live API key",
     "pattern": r"acme_live_[A-Za-z0-9]{32}",
     "source": "https://docs.acme.example/api/authentication",
+    "evidence": "API keys start with acme_live_ followed by 32 letters and digits.",
     "severity": "critical",
     "severity_reason": "Grants full access to the account.",
     "match": ["acme_live_" + "aB3dE6gH" * 4, "acme_live_" + "Zz9Yy8Xx" * 4],
@@ -45,7 +46,8 @@ def repo(tmp_path, monkeypatch):
 
 def run(repo, draft, capsys, monkeypatch):
     draft_file = repo / "draft.json"
-    draft_file.write_text(json.dumps({"item": ITEM, "draft": draft}))
+    meta = {"model": "claude-opus-5-5", "input_tokens": 78699, "output_tokens": 1889}
+    draft_file.write_text(json.dumps({"item": ITEM, "draft": draft, "meta": meta}))
     monkeypatch.setattr("sys.argv", ["apply_draft", str(draft_file), str(repo / "summary.md")])
     apply_draft.main()
     return capsys.readouterr().out.strip(), (repo / "summary.md").read_text()
@@ -61,7 +63,11 @@ def test_good_draft_writes_rule_and_updates_version_and_known_list(repo, capsys,
     assert ["".join(parts) for parts in rule["match"]] == DRAFT["match"]
     assert (repo / "known.txt").read_text() == "aaa_key\nacme_api_key\nzzz_key\n"
     assert '__version__ = "0.2.10"' in (repo / "__init__.py").read_text()
-    assert "0.2.10" in summary and DRAFT["source"] in summary
+    assert "0.2.9 → 0.2.10" in summary and DRAFT["source"] in summary
+    assert "```\nacme_live_[A-Za-z0-9]{32}\n```" in summary
+    assert "> API keys start with acme_live_ followed by 32 letters and digits." in summary
+    assert "잡아야 할 예제 2개, 잡으면 안 되는 예제 2개" in summary
+    assert "입력 78,699 토큰, 출력 1,889 토큰" in summary
 
 
 def test_examples_are_stored_in_pieces(repo, capsys, monkeypatch):
@@ -81,6 +87,14 @@ def test_examples_are_stored_in_pieces(repo, capsys, monkeypatch):
     {"source": "http://docs.acme.example/"},
     {"source": "https://docs.acme.example/a b"},
     {"source": "javascript:alert(1)"},
+    {"source": "https://docs.acme.example/a)[x](http://evil.example"},
+    {"pattern": "acme_live_[A-Za-z0-9]{32}`"},
+    {"pattern": "acme_live_ [A-Za-z0-9]{32}"},
+    {"pattern": "acme_live_[A-Za-z0-9]{40}"},
+    {"pattern": "(acme_live_[A-Za-z0-9]+)+$"},
+    {"pattern": "[a-z]+_[a-z]+"},
+    {"no_match": ["acme_live_" + "aB3dE6gH" * 4]},
+    {"evidence": ""},
     {"severity": "urgent"},
     {"description": ""},
     {"description": "x" * 61},
@@ -118,6 +132,23 @@ def test_model_text_is_reduced_to_plain_characters(repo, capsys, monkeypatch):
     assert rule["description"] == "Acme key script(id)"
     for text in (rule["description"], rule["severity_reason"]):
         assert not set(text) & set("`$<>[]{}|#!@\n\\\"")
-    model_lines = [line for line in summary.splitlines() if "Claude 의 설명" in line or "심각도:" in line]
-    for line in model_lines:
-        assert not set(line.split(":", 1)[1]) & set("<>[]|#!@")
+    reason_row = next(line for line in summary.splitlines() if line.startswith("| 심각도 이유 |"))
+    assert not set(reason_row.split("|")[2]) & set("<>[]#!@")
+    assert reason_row.count("|") == 3
+
+
+def test_rejection_summary_does_not_carry_draft_text_into_the_table(repo, capsys, monkeypatch):
+    result, summary = run(repo, DRAFT | {"pattern": "acme_live_[|\n## x](((("}, capsys, monkeypatch)
+    assert result == "none"
+    cause_row = next(line for line in summary.splitlines() if line.startswith("| 이유 |"))
+    assert cause_row.count("|") == 3 and "#" not in cause_row
+
+
+def test_missing_or_fake_usage_numbers_are_not_trusted(repo, capsys, monkeypatch):
+    draft_file = repo / "draft.json"
+    meta = {"model": "x | y\n# z", "input_tokens": "1) | [a](b", "output_tokens": 5}
+    draft_file.write_text(json.dumps({"item": ITEM, "draft": DRAFT, "meta": meta}))
+    monkeypatch.setattr("sys.argv", ["apply_draft", str(draft_file), str(repo / "summary.md")])
+    apply_draft.main()
+    info = (repo / "summary.md").read_text().split("## 실행 정보")[1]
+    assert "x  y z" in info and "입력 0 토큰, 출력 0 토큰" in info

@@ -73,7 +73,9 @@ jobs:
         id: gate
         if: steps.apply.outputs.result == 'rule'
         continue-on-error: true
-        run: pytest -q
+        run: |
+          set -o pipefail
+          pytest -q | tee "$RUNNER_TEMP/pytest.txt"
       - name: Get a token for the rule bot
         id: bot
         if: steps.gate.outcome == 'success'
@@ -88,6 +90,9 @@ jobs:
           BOT: ${{ steps.bot.outputs.app-slug }}[bot]
         run: |
           branch="rule/${SECRET_TYPE//_/-}"
+          printf -- '- 전체 테스트: %s\n- 실행 기록: %s\n' \
+            "$(tail -1 "$RUNNER_TEMP/pytest.txt" | tr -d '=' | xargs)" \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> "$RUNNER_TEMP/summary.md"
           git config user.name "$BOT"
           git config user.email "$BOT@users.noreply.github.com"
           git switch -c "$branch"
