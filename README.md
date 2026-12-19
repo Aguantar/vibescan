@@ -49,6 +49,17 @@ VibeScan은 **왜 위험한지**, **어떻게 고치는지**까지 안내합니�
 | DB/시스템 설정 | `.pgpass`, `.kube/config` |
 | 에디터 잔여물 | `.bash_history`, `.htaccess`, Vim swap |
 
+#### 코드 내 API 키 탐지
+
+코드에 적힌 키는 접두어와 길이로 종류를 구분해 탐지합니다.
+
+| 방식 | 탐지하는 키 |
+|------|-------------|
+| 기본 패턴 | OpenAI, Anthropic, Stripe(secret·restricted·publishable), AWS Access Key ID, GitHub, GitLab, Slack |
+| 데이터 룰 (`src/vibescan/rules/data/*.json`) | GitHub fine-grained PAT, OpenAI project key, Stripe live secret key, Google API key, Baseten API key, DigitalOcean personal access token, npm access token |
+
+데이터 룰은 정규식·출처·심각도·예제를 담은 JSON 파일입니다. Python 코드를 고치지 않고 파일 하나를 추가하면 룰이 늘어나며, 아래 [룰 자동 갱신](#룰-자동-갱신)이 이 형식으로 룰을 추가합니다.
+
 ### 위험 코드 패턴
 
 **Python:** `eval()`, `exec()`, `subprocess(shell=True)`, `pickle.loads()`, `DEBUG=True`, `verify=False`
@@ -177,10 +188,47 @@ Exit code 1: CRITICAL 또는 HIGH 이슈가 발견되었습니다.
 
 | 등급 | 기준 | 예시 |
 |------|------|------|
-| **CRITICAL** | 즉시 악용 가능, 금전적 피해 | AWS 키, DB 비밀번호, 서비스 계정 키 |
-| **HIGH** | 보안 취약점, 공격 경로 | API 키 하드코딩, eval(), SQL 인젝션 |
+| **CRITICAL** | 즉시 악용 가능, 금전적 피해 | 결제·코드 저장소 키, DB 비밀번호, 서비스 계정 키 |
+| **HIGH** | 보안 취약점, 공격 경로 | AWS Access Key ID, 변수에 하드코딩된 시크릿, eval(), SQL 인젝션 |
 | **MEDIUM** | 잠재적 위험, 모범 사례 위반 | DEBUG=True, CORS 전체 허용 |
 | **LOW** | 코드 품질, 유지보수성 | README 부재, LICENSE 미작성 |
+
+### API 키의 심각도 기준
+
+코드 내 API 키는 "이 키 하나만 유출되면 무슨 일이 생기는가"로 등급을 정합니다.
+
+| 등급 | 기준 | 예시 |
+|------|------|------|
+| **CRITICAL** | 키 하나로 돈·데이터·코드에 직접 접근 | GitHub·GitLab 토큰, OpenAI·Anthropic 키, Stripe secret key, npm 토큰 |
+| **HIGH** | 권한이 제한적이거나 다른 시크릿이 함께 있어야 쓸 수 있음 | AWS Access Key ID (secret key 가 따로 필요) |
+| **MEDIUM** | 공개가 전제일 수 있으나 설정에 따라 위험 | Google API key |
+| **LOW** | 공개용 또는 테스트용 키 | Stripe publishable key |
+
+---
+
+## 룰 자동 갱신
+
+새로운 종류의 API 키가 등장하면 탐지 룰을 추가하는 과정을 자동화했습니다. AI 가 초안을 만들고, 자동 검증을 통과한 것만 PR 로 올라오며, 사람이 머지해야 배포됩니다.
+
+| 단계 | 하는 일 | 워크플로우 |
+|------|---------|------------|
+| 1. 감지 | GitHub 시크릿 스캐닝 지원 목록을 매일 확인해 새 종류가 생기면 이슈를 엽니다 | `detect.yml` |
+| 2. 초안 | Claude 가 해당 업체의 공식 문서에서 키 형식을 찾아 룰 초안(JSON)을 만듭니다. 고정 접두어가 없거나 근거를 찾지 못하면 룰을 만들지 않습니다 | `generate.yml` |
+| 3. 검증 | 초안의 모든 항목을 검사하고, 정규식 성능(한도 1초)과 오탐(일반 코드에서 0건)을 확인한 뒤 전체 테스트를 실행합니다 | `generate.yml` |
+| 4. PR | 검증을 통과하면 봇이 출처·근거·검증 결과를 본문에 담아 PR 을 엽니다 | `generate.yml` |
+| 5. 승인 | 사람이 출처와 심각도를 확인하고 머지합니다. `main` 은 PR 로만 변경할 수 있습니다 | 브랜치 보호 |
+| 6. 배포 | 머지된 버전이 PyPI 에 없으면 자동으로 배포합니다 | `release.yml` |
+
+안전을 위해 다음과 같이 설계했습니다.
+
+- **AI 는 데이터만 씁니다.** 초안은 JSON 룰 파일이며 Python 코드를 작성하지 않습니다.
+- **권한을 나눴습니다.** Claude 를 호출하는 작업은 저장소에 쓸 수 없고, PR 을 여는 작업은 Claude 를 호출하지 않습니다. 둘 사이에는 초안 파일만 오갑니다.
+- **저장된 키가 없습니다.** Claude API 와 PyPI 모두 GitHub OIDC 로 인증합니다(Workload Identity Federation, Trusted Publishing).
+- **AI 에게 머지·배포 권한이 없습니다.** 배포는 사람의 머지로만 시작됩니다.
+
+이 과정으로 0.2.7(Baseten), 0.2.8(DigitalOcean), 0.2.9(npm) 룰이 추가되었습니다. 설계 결정과 실행 기록은 [rule-pipeline.md](https://github.com/Aguantar/vibescan-mcp-server/blob/main/docs/rule-pipeline.md) 에 있습니다.
+
+> 스캔은 여전히 완전히 로컬에서 실행됩니다. AI 와 네트워크는 이 저장소의 룰을 만드는 과정에서만 사용하며, 배포되는 패키지에는 포함되지 않습니다.
 
 ---
 
@@ -195,7 +243,8 @@ Exit code 1: CRITICAL 또는 HIGH 이슈가 발견되었습니다.
 | 다국어 | i18n (한국어/영어, 로케일 자동 감지) |
 | 빌드 | hatchling |
 | 패키지 배포 | PyPI |
-| 테스트 | pytest (196 tests) |
+| 테스트 | pytest (282 tests) |
+| CI/CD | GitHub Actions (테스트, PyPI 자동 배포, 룰 자동 갱신) |
 | 외부 의존성 | 2개 (typer, rich) |
 
 ---
@@ -203,12 +252,14 @@ Exit code 1: CRITICAL 또는 HIGH 이슈가 발견되었습니다.
 ## 로드맵
 
 - [x] 코어 엔진 (17개 규칙, File Collector, Rule Engine)
-- [x] 테스트 (196 tests passing)
+- [x] 테스트 (282 tests passing)
 - [x] PyPI 배포 (`pip install vibescan-cli`)
 - [x] 소개 웹사이트 (https://vibescan.calmee.store)
 - [x] 콘솔/JSON/HTML 리포트
 - [x] 한국어 지원 (시스템 로케일 자동 감지)
 - [x] 오탐 필터 (한국어 에러 메시지, 플레이스홀더, 환경변수 참조 제외)
+- [x] PyPI 자동 배포 (머지 시 Trusted Publishing)
+- [x] 룰 자동 갱신 (감지 → AI 초안 → 검증 → PR → 승인 → 배포)
 - [ ] VSCode Extension
 - [ ] Git History Scan
 - [ ] GitHub Actions 연동
@@ -236,4 +287,5 @@ MIT License
 - 웹사이트: https://vibescan.calmee.store
 - PyPI: https://pypi.org/project/vibescan-cli/
 - 동작 원리: [docs/HOW_IT_WORKS.md](./docs/HOW_IT_WORKS.md)
+- MCP 서버: https://github.com/Aguantar/vibescan-mcp-server
 - 블로그: https://calme.tistory.com
