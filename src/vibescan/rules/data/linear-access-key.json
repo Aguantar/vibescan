@@ -1,0 +1,16 @@
+{
+  "id": "linear-access-key",
+  "description": "Linear personal API key",
+  "pattern": "lin_api_[A-Za-z0-9]{40}(?![A-Za-z0-9])",
+  "source": "https://gist.github.com/boyter/48942e5bcf9eed3cd3ed5f8ad413920f",
+  "severity": "critical",
+  "severity_reason": "A personal API key acts as the user in Linear's GraphQL API, so it can read and change the workspace's issues, projects and other data.",
+  "match": [
+    ["lin_", "api_", "Q7wE", "2rT9", "yU4i", "O1pA", "6sD3", "fG8h", "J5kL", "0zX2", "cV7b", "N4mQ"],
+    ["lin_", "api_", "0a1b", "2c3d", "4e5f", "6g7h", "8i9j", "0k1l", "2m3n", "4o5p", "6q7r", "8s9t"]
+  ],
+  "no_match": [
+    ["lin_", "api_", "Q7wE", "2rT9", "yU4i", "O1pA", "6sD3", "fG8h", "J5kL", "0zX2", "c"],
+    ["lin_", "oaut", "h_Q7", "wE2r", "T9yU", "4iO1", "pA6s", "D3fG", "8hJ5", "kL0z", "X2cV", "7bN4", "mQ"]
+  ]
+}
